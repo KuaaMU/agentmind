@@ -2,47 +2,101 @@
 
 **Date:** 2026-05-11  
 **Author:** CanMin Xu ([KuaaMU](https://github.com/KuaaMU))  
-**Origin:** Extended brainstorm following AgentNomad concept
+**Origin:** Extended brainstorm + real-world practice validation
 
 ---
 
 ## Evolution of the Idea
 
 ### Stage 1: AgentNomad (Self-Migrating Agents)
-Initial idea was about agents that can move between machines. After analysis, concluded this is essentially "SSH + state serialization" — not a strong enough differentiator.
+Initial idea about agents moving between machines. Concluded: essentially "SSH + state serialization" — not a strong differentiator.
 
 ### Stage 2: Agent Consciousness Framework
-Expanded to "always-on consciousness" — agents that think when idle, have persistent memory, evolve over time. After research, found EvoAgentX (⭐2.9k), Promptbreeder, TextGrad, and dozens of papers proving this is a crowded space with no technical moat.
+Expanded to "always-on consciousness." After research, found EvoAgentX (⭐2.9k), Promptbreeder, TextGrad — crowded space with no technical moat.
 
 ### Stage 3: Multi-Core Independent Evaluation (Current)
-The breakthrough insight came from recognizing a fundamental flaw in single-agent self-reflection:
-
-> "An agent reviewing its own work uses context that's already contaminated by its own reasoning. It's like a student grading their own exam."
-
-The solution: **architecturally enforced context isolation** — multiple thinking cores, each with a deliberately curated context window, preventing cross-contamination of reasoning.
+The breakthrough insight: **context isolation as a mechanism for genuine independent evaluation.**
 
 ---
 
-## The Core Insight
+## The Core Insight: Context Contamination
 
 **Why single-agent reflection fails:**
 1. The agent's reasoning chain creates commitment to a path
 2. Full context pollutes the reflection with the same biases
 3. The same model + same context = same blind spots
 
-**Why multi-core with context isolation works:**
-1. Critic sees only the result, not the reasoning → fresh eyes
-2. Explorer sees only the task, not the existing solution → genuine alternatives
-3. Each core's context is deliberately limited to prevent contamination
+**Origin of the insight — real practice:**
+> "When I'm making decisions or reviewing proposals, I like to have multiple models review each other's solutions until all parties agree. But doing this manually is tedious. I thought of a 'round table' concept. However, from an LLM agent's perspective, the round table can't have everyone sharing the same information — that leads to mutual contamination and homogenization. So I needed beneficial mechanisms, which led to the 'core' concept."
+
+This is validated by real usage: manually running multi-model consensus already works in practice. The question is how to automate it while preserving context independence.
 
 ---
 
-## Key Technical Decisions
+## The Round Table Problem
 
-1. **Not multi-agent debate** (shared context) — context isolation is the differentiator
-2. **Not sub-agents** (inherit parent context) — each core has independent context
-3. **The router is the innovation** — deciding what each core sees is the hard problem
-4. **Cost management via model tiering** — strong model for Actor, cheaper models for Critic/Explorer
+### What works in practice (manual):
+1. Send task to Model A → get Solution A
+2. Send Solution A to Model B → get Critique B
+3. Send Critique B back to Model A → get Revised Solution A
+4. Repeat until consensus
+
+### Why this doesn't scale:
+- Manual process is tedious
+- Models share context → homogenization over rounds
+- No architectural guarantee of independence
+
+### AgentMind's solution:
+- Architecturally enforced context isolation
+- Each core sees only what it needs
+- Automated round table with independence guarantees
+
+---
+
+## Key Technical Challenges Identified
+
+### 1. Context Routing (The Hard Problem)
+- How much context does each core need?
+- Too little → meaningless evaluation
+- Too much → context contamination
+- This is a tunable hyperparameter requiring experimentation
+
+### 2. Token Cost (3-4x overhead)
+- Each core needs a separate LLM call
+- Solution: Provider-level caching + shared prefix optimization
+- Target: 70-90% cache hit rate → effective cost 1.3-1.8x
+
+### 3. Cache Hit Rate Optimization
+- Structure prompts with shared prefix first
+- Use Anthropic/Gemini/OpenAI prompt caching
+- Use agentcache-style fork patterns
+- Monitor with cache-break detection
+
+### 4. Knowledge Freshness
+- LLMs have stale knowledge
+- Need search/retrieval integration
+- Problem: current search quality is inconsistent
+- Solution: Dedicated Retrieval Core with quality filtering
+
+### 5. Multi-Model Diversity
+- Different models = genuinely different perspectives
+- Can use free web models for Critic/Explorer cores
+- Reduces cost while increasing perspective diversity
+- Future: reverse-proxy web interfaces for free cores
+
+---
+
+## What Makes This Different from Existing Work
+
+| Existing Work | What They Do | What's Missing |
+|--------------|-------------|----------------|
+| Multi-Agent Debate | Multiple agents debate | Shared context → homogenization |
+| Mixture of Agents | Multiple LLMs collaborate | No context isolation |
+| EvoAgentX | Self-evolving workflow | Single-context evaluation |
+| Reflexion | Self-reflection | Same context → confirmation bias |
+| agentcache | Cache-aware forking | No multi-perspective evaluation |
+
+**AgentMind's unique position: Context-isolated multi-core evaluation with cache optimization.**
 
 ---
 
@@ -51,12 +105,6 @@ The solution: **architecturally enforced context isolation** — multiple thinki
 1. Is "isolated context Critic" actually better than "full context self-reflection"? (Needs experiment)
 2. How to determine the optimal context slice for each core?
 3. Is 3-4x LLM cost justified by quality improvement?
-4. How does this compare to Self-Consistency (same prompt, multiple samples)?
-
----
-
-## Next Steps
-
-1. Design minimal experiment to validate core hypothesis
-2. Implement Context Router prototype
-3. Run A/B comparison on coding tasks
+4. Can cache optimization reduce effective cost to < 2x?
+5. Does model diversity (different LLMs for different cores) help or hurt?
+6. How to implement consensus mechanism across cores?
